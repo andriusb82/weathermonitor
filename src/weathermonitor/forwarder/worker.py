@@ -5,7 +5,7 @@ import threading
 from typing import Any
 
 from fieldcore.core.module import BaseModule
-from fieldcore.services.reliability.constants import OutboxStatus
+from fieldcore.services.reliability.outbox_forwarder import OutboxForwarder
 
 from weathermonitor.forwarder.wasco_client import WascoClient
 
@@ -25,13 +25,17 @@ class ForwarderWorker(BaseModule):
             "api_key": "",
             "timeout_seconds": 10,
             "check_interval_seconds": 30,
-            "max_retries": 10,
+            "batch_size": 50,
+            "batch_delay_seconds": 0.2,
+            "backoff_base_seconds": 5.0,
+            "backoff_max_seconds": 300.0,
         }
 
     def __init__(self, config: dict[str, Any], context: Any) -> None:
         super().__init__(config, context)
         self._stop_event = threading.Event()
         self._client: WascoClient | None = None
+        self._forwarder: OutboxForwarder | None = None
 
     def start(self) -> None:
         self.running = True
@@ -43,39 +47,23 @@ class ForwarderWorker(BaseModule):
             timeout=float(self.config["timeout_seconds"]),
         )
 
+        self._forwarder = OutboxForwarder(
+            outbox=self.context.outbox,
+            send_fn=self._client.send_reading,
+            batch_size=self.config["batch_size"],
+            batch_delay_seconds=self.config["batch_delay_seconds"],
+            backoff_base_seconds=self.config["backoff_base_seconds"],
+            backoff_max_seconds=self.config["backoff_max_seconds"],
+        )
+
         logger.info("Forwarder started, target: %s", self.config["base_url"])
 
         while self.running:
-            self._flush_outbox()
+            sent = self._forwarder.flush()
+            if sent:
+                logger.debug("Forwarded %d messages", sent)
             self._stop_event.wait(timeout=self.config["check_interval_seconds"])
 
     def stop(self) -> None:
         self.running = False
         self._stop_event.set()
-
-    def _flush_outbox(self) -> None:
-        messages = self.context.outbox.get_pending_messages()
-
-        if not messages:
-            return
-
-        logger.debug("Flushing %d pending messages", len(messages))
-
-        for message in messages:
-            if message["retry_count"] >= self.config["max_retries"]:
-                logger.warning(
-                    "Message %d exceeded max retries, skipping", message["id"]
-                )
-                continue
-
-            self._send_message(message)
-
-    def _send_message(self, message: dict) -> None:
-        try:
-            self._client.send_reading(message["payload"])
-            self.context.outbox.mark_sent(message["id"])
-            logger.debug("Message %d sent", message["id"])
-
-        except Exception as exc:
-            self.context.outbox.mark_failed(message["id"], str(exc))
-            logger.warning("Message %d failed: %s", message["id"], exc)

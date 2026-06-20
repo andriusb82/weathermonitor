@@ -6,6 +6,7 @@ import threading
 import logging
 
 from fieldcore.alarms import AlarmManagerModule
+from fieldcore.services.retention import RetentionWorker
 
 from weathermonitor.bootstrap import bootstrap
 from weathermonitor.cabinet.worker import CabinetWorker
@@ -35,6 +36,9 @@ def main() -> None:
 
     if cfg.get_section("cabinet").get("enabled"):
         modules.append(CabinetWorker(cfg.get_section("cabinet"), context))
+
+    if cfg.get_section("retention").get("enabled"):
+        modules.append(RetentionWorker(cfg.get_section("retention"), context))
 
     stop_event = threading.Event()
 
