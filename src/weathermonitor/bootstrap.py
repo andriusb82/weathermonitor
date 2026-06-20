@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from fieldcore.alarms import create_alarm_tables
 from fieldcore.config import ConfigManager
 from fieldcore.core.events import CommandBus, LocalEventBus
 from fieldcore.core.state import StateRegistry
@@ -36,6 +37,7 @@ def bootstrap(config_path: str = "config.json") -> AppContext:
     storage.connect()
 
     create_reliability_tables(storage)
+    create_alarm_tables(storage)
     create_app_tables(storage)
     logger.info("Database ready", extra={"path": str(data_dir / general["db_file"])})
 

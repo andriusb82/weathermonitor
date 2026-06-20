@@ -16,8 +16,16 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "weathermonitor.sensors": "INFO",
             "weathermonitor.forwarder": "INFO",
             "weathermonitor.cabinet": "INFO",
+            "weathermonitor.alarms": "INFO",
             "fieldcore": "WARNING",
         },
+    },
+    "alarms": {
+        "enabled": True,
+        "check_interval_seconds": 5,
+        "default_timeout_seconds": 120,
+        "watch_device_offline": True,
+        "outbox_target": "wasco",
     },
     "sensors": {
         "enabled": True,

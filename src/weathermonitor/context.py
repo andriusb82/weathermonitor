@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from fieldcore.alarms import AlarmManagerModule
 from fieldcore.config import ConfigManager
 from fieldcore.core.events import CommandBus, LocalEventBus
 from fieldcore.core.state import StateRegistry
@@ -15,3 +16,4 @@ class AppContext:
     state: StateRegistry
     storage: SqliteStorage
     outbox: OutboxService
+    alarm_manager: AlarmManagerModule | None = None

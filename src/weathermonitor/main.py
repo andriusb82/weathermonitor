@@ -5,6 +5,8 @@ import sys
 import threading
 import logging
 
+from fieldcore.alarms import AlarmManagerModule
+
 from weathermonitor.bootstrap import bootstrap
 from weathermonitor.cabinet.worker import CabinetWorker
 from weathermonitor.forwarder.worker import ForwarderWorker
@@ -15,11 +17,15 @@ logger = logging.getLogger(__name__)
 
 def main() -> None:
     context = bootstrap()
-
     cfg = context.config
 
     modules = []
     threads = []
+
+    if cfg.get_section("alarms").get("enabled"):
+        alarm_manager = AlarmManagerModule(cfg.get_section("alarms"), context)
+        context.alarm_manager = alarm_manager
+        modules.append(alarm_manager)
 
     if cfg.get_section("sensors").get("enabled"):
         modules.append(WeatherSensorWorker(cfg.get_section("sensors"), context))
