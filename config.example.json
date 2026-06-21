@@ -16,6 +16,7 @@
             "weathermonitor.cabinet": "INFO",
             "weathermonitor.alarms": "INFO",
             "weathermonitor.retention": "INFO",
+            "weathermonitor.archive": "INFO",
             "fieldcore": "WARNING"
         }
     },
@@ -54,12 +55,25 @@
         "check_interval_seconds": 60,
         "temperature_max": 50.0
     },
+    "archive": {
+        "enabled": true,
+        "check_interval_seconds": 3600,
+        "policies": [
+            {
+                "source_table": "sensor_readings",
+                "archive_table": "sensor_readings_archive",
+                "timestamp_column": "timestamp",
+                "move_after_days": 7
+            }
+        ]
+    },
     "retention": {
         "enabled": true,
         "check_interval_seconds": 86400,
         "vacuum_on_run": true,
         "policies": [
-            {"table": "sensor_readings", "timestamp_column": "timestamp", "max_age_days": 190},
+            {"table": "sensor_readings", "timestamp_column": "timestamp", "max_age_days": 14},
+            {"table": "sensor_readings_archive", "timestamp_column": "timestamp", "max_age_days": 730},
             {"table": "alarms", "timestamp_column": "created_at", "max_age_days": 190},
             {"table": "outbox_messages", "timestamp_column": "created_at", "max_age_days": 30},
             {"table": "operation_history", "timestamp_column": "timestamp", "max_age_days": 90}

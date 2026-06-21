@@ -18,6 +18,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
             "weathermonitor.cabinet": "INFO",
             "weathermonitor.alarms": "INFO",
             "weathermonitor.retention": "INFO",
+            "weathermonitor.archive": "INFO",
             "fieldcore": "WARNING",
         },
     },
@@ -53,12 +54,25 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "check_interval_seconds": 60,
         "temperature_max": 50.0,
     },
+    "archive": {
+        "enabled": True,
+        "check_interval_seconds": 3_600,
+        "policies": [
+            {
+                "source_table": "sensor_readings",
+                "archive_table": "sensor_readings_archive",
+                "timestamp_column": "timestamp",
+                "move_after_days": 7,
+            },
+        ],
+    },
     "retention": {
         "enabled": True,
         "check_interval_seconds": 86_400,
         "vacuum_on_run": True,
         "policies": [
-            {"table": "sensor_readings", "timestamp_column": "timestamp", "max_age_days": 190},
+            {"table": "sensor_readings", "timestamp_column": "timestamp", "max_age_days": 14},
+            {"table": "sensor_readings_archive", "timestamp_column": "timestamp", "max_age_days": 730},
             {"table": "alarms", "timestamp_column": "created_at", "max_age_days": 190},
             {"table": "outbox_messages", "timestamp_column": "created_at", "max_age_days": 30},
             {"table": "operation_history", "timestamp_column": "timestamp", "max_age_days": 90},
